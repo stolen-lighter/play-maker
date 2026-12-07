@@ -370,14 +370,28 @@ class SpotifyClient:
         return tracks
 
     def create_private_playlist(self, user_id: str, name: str, description: str) -> tuple[str, str]:
-        """Create a private playlist and return a (playlist_id, spotify_url) tuple."""
-        playlist = self._call_with_rate_limit(
-            self.sp.user_playlist_create,
-            user=user_id,
-            name=name,
-            public=False,
-            description=description,
-        )
+        """Create a private playlist via POST /v1/me/playlists and return (playlist_id, spotify_url)."""
+        payload: dict[str, object] = {
+            "name": name,
+            "public": False,
+            "description": description,
+        }
+        raw_sp = cast(object, self.sp)
+        post_fn = getattr(raw_sp, "_post", None)
+        if callable(post_fn):
+            playlist = cast(
+                JsonDict,
+                self._call_with_rate_limit(post_fn, "me/playlists", payload=payload),
+            )
+        else:
+            playlist = self._call_with_rate_limit(
+                self.sp.user_playlist_create,
+                user=user_id,
+                name=name,
+                public=False,
+                description=description,
+            )
+
         playlist_id = cast(str, playlist["id"])
         raw_urls = playlist.get("external_urls")
         external_urls = cast(dict[str, str], raw_urls) if isinstance(raw_urls, dict) else {}
