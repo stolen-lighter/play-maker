@@ -85,25 +85,25 @@ class LocalExporter:
         return targets
 
     def _export_folder(self, playlist_name: str, folder: Path) -> Path | None:
-        """Parse 'Artist - Title.mp3' files in a folder and write them to a CSV file."""
-
-        mp3s = sorted(
+            """Parse 'Artist - Title.mp3' files in a folder and write them to a CSV file."""
+            mp3s = sorted(
                 (f for f in folder.iterdir() if f.is_file() and f.suffix.lower() == ".mp3"),
-                key = lambda p: p.name.casefold(),
-                )
-        if not mp3s:
-            return None
+                key=lambda p: p.name.casefold(),
+            )
+            if not mp3s:
+                return None
 
-        tracks: list[Track] = []
-        for mp3 in mp3s:
-            if track := read_mp3_tags(mp3) or self.parse_filename(mp3.stem):
-                tracks.append(track)
-            else:
-                self._report(f"\t! Skipping (bad format): {mp3.stem}")
+            tracks: list[Track] = []
+            for idx, mp3 in enumerate(mp3s, start=1):
+                self._report(f"\t[{idx}/{len(mp3s)}] Reading: {mp3.name}")
+                if track := read_mp3_tags(mp3) or self.parse_filename(mp3.stem):
+                    tracks.append(track)
+                else:
+                    self._report(f"\t! Skipping (bad format): {mp3.stem}")
 
-        out_file = self.store.write_playlist(PlaylistTracklist(name=playlist_name, tracks=tracks))
-        self._report(f"\t--> Wrote {len(tracks)} songs to {out_file.name}")
-        return out_file
+            out_file = self.store.write_playlist(PlaylistTracklist(name=playlist_name, tracks=tracks))
+            self._report(f"\t--> Wrote {len(tracks)} songs to {out_file.name}")
+            return out_file
 
     def export_all(self) -> list[Path]:
             """Scan music_dir and export all discovered genre/subgenre folders to CSV files."""
