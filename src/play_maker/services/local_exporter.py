@@ -25,7 +25,7 @@ class LocalExporter:
         music_dir: Path,
         csv_dir: Path,
         store: CsvTracklistStore | None = None,
-        max_workers: int = 8,
+        max_workers: int = 4,
         reporter: MessageReporter = print,
     ) -> None:
         self.music_dir: Path = music_dir
@@ -93,7 +93,7 @@ class LocalExporter:
 
     def _extract_track(self, mp3: Path) -> tuple[Path, Track | None]:
         """Extract Track metadata from ID3 tags first, falling back to filename parsing."""
-        return mp3, read_mp3_tags(mp3) or self.parse_filename(mp3.stem)
+        return mp3, self.parse_filename(mp3.stem) or read_mp3_tags(mp3)
 
     def _export_folder(self, playlist_name: str, folder: Path) -> Path | None:
         """Parse MP3 files in a folder in parallel and write them to a CSV file."""
