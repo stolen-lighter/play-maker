@@ -251,32 +251,42 @@ class MenuNavigator:
                     self._status = ("red", f"Error: {exc}")
 
     def _run_task(
-        self,
-        live: Live,
-        title: str,
-        task: Callable[[], None],
-    ) -> None:
-        """Run a synchronous menu task while streaming output into the log panel."""
-        with self._lock:
-            self._log_lines.clear()
-            self._scroll_offset = 0
-            self._follow_tail = True
-            self._active_task_title = title
-            self._task_running = True
-            self._viewing_logs = True
-            self._live = live
-
-        self._status = ("yellow", "Running task...")
-        live.update(self._render_view(), refresh=True)
-        try:
-            task()
-            self._status = ("green", "✓ Completed successfully.")
-        except (Exception, SystemExit) as exc:
-            error_msg = f"Error: {exc}"
-            self.log(error_msg)
-            self._status = ("red", error_msg)
-        finally:
+            self,
+            live: Live,
+            title: str,
+            task: Callable[[], None],
+        ) -> None:
+            """Run a menu task in a background thread while keeping the Live log view responsive."""
             with self._lock:
-                self._task_running = False
-                self._live = None
+                self._log_lines.clear()
+                self._scroll_offset = 0
+                self._follow_tail = True
+                self._active_task_title = title
+                self._task_running = True
+                self._viewing_logs = True
+                self._live = live
+
+            self._status = ("yellow", "Running task...")
+            live.update(self._render_view(), refresh=True)
+
+            def worker() -> None:
+                try:
+                    task()
+                    self._status = ("green", "✓ Completed successfully.")
+                except (Exception, SystemExit) as exc:
+                    error_msg = f"Error: {exc}"
+                    self.log(error_msg)
+                    self._status = ("red", error_msg)
+                finally:
+                    with self._lock:
+                        self._task_running = False
+                        self._live = None
+
+            thread = threading.Thread(target=worker, daemon=True)
+            thread.start()
+
+            while thread.is_alive():
+                live.update(self._render_view(), refresh=True)
+                thread.join(timeout=0.1)
+
             live.update(self._render_view(), refresh=True)

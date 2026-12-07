@@ -120,10 +120,14 @@ def _parse_id3v1(tail: bytes) -> tuple[str, str]:
     artist = tail[33:63].split(b"\x00", 1)[0].decode("latin-1", errors="replace").strip()
     return (" ".join(artist.split()), " ".join(title.split()))
 
-
 def read_mp3_tags(mp3_path: Path) -> Track | None:
     """Read (artist, title) from ID3v2 or ID3v1 tags in an MP3 file, or None if unavailable."""
+    max_id3v2_bytes = 10 * 1024 * 1024  # 10 MB safety cap
     try:
+        file_size = mp3_path.stat().st_size
+        if file_size < 10:
+            return None
+
         with mp3_path.open("rb") as f:
             header = f.read(10)
             artist = ""
@@ -131,19 +135,18 @@ def read_mp3_tags(mp3_path: Path) -> Track | None:
             title = ""
 
             if len(header) == 10 and header[:3] == b"ID3":
-                tag_size = _decode_synchsafe(header[6:10])
-                tag_bytes = header + f.read(tag_size)
-                artist, album_artist, title = _parse_id3v2(tag_bytes)
-                artist = artist or album_artist
+                raw_tag_size = _decode_synchsafe(header[6:10])
+                safe_tag_size = min(raw_tag_size, file_size - 10, max_id3v2_bytes)
+                if safe_tag_size > 0:
+                    tag_bytes = header + f.read(safe_tag_size)
+                    artist, album_artist, title = _parse_id3v2(tag_bytes)
+                    artist = artist or album_artist
 
-            if not (artist and title):
-                _ = f.seek(0, 2)
-                file_size = f.tell()
-                if file_size >= 128:
-                    _ = f.seek(file_size - 128)
-                    v1_artist, v1_title = _parse_id3v1(f.read(128))
-                    artist = artist or v1_artist
-                    title = title or v1_title
+            if not (artist and title) and file_size >= 128:
+                _ = f.seek(file_size - 128)
+                v1_artist, v1_title = _parse_id3v1(f.read(128))
+                artist = artist or v1_artist
+                title = title or v1_title
     except OSError:
         return None
 

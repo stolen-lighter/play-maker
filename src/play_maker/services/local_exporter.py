@@ -106,14 +106,18 @@ class LocalExporter:
         return out_file
 
     def export_all(self) -> list[Path]:
-        """Scan music_dir and export all discovered genre/subgenre folders to CSV files."""
-        if not self.music_dir.is_dir():
-            raise FileNotFoundError(f"Music directory not found: {self.music_dir}")
-        self.store.ensure_dir()
+            """Scan music_dir and export all discovered genre/subgenre folders to CSV files."""
+            if not self.music_dir.is_dir():
+                raise FileNotFoundError(f"Music directory not found: {self.music_dir}")
+            self.store.ensure_dir()
 
-        exported: list[Path] = []
-        for playlist_name, folder in self._discover_targets():
-            self._report(f"Exporting '{playlist_name}' from {folder}")
-            if out_file := self._export_folder(playlist_name, folder):
-                exported.append(out_file)
-        return exported
+            self._report(f"Scanning folders in {self.music_dir}...")
+            targets = self._discover_targets()
+            self._report(f"Found {len(targets)} target folder(s).")
+
+            exported: list[Path] = []
+            for playlist_name, folder in targets:
+                self._report(f"Exporting '{playlist_name}' from {folder}")
+                if out_file := self._export_folder(playlist_name, folder):
+                    exported.append(out_file)
+            return exported
