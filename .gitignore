@@ -1,0 +1,22 @@
+# Environments
+.venv/
+.env
+
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Packaging / build artifacts
+build/
+dist/
+*.egg-info/
+
+# App runtime & credentials (if placed in repo root)
+config.json
+.spotipy-cache
+track_uri_cache.json
+*.log
+*.log.*
+tests

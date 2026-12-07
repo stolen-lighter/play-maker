@@ -1,0 +1,28 @@
+[project]
+name = "play-maker"
+version = "0.2.0"
+description = "Local MP3 <-> Spotify Playlist Manager"
+readme = "readme.md"
+requires-python = ">=3.12"
+dependencies = [
+        "spotipy>=2.24.0",
+        "rich>=13.7.0",
+        "readchar>=4.0.0",
+]
+
+[project.scripts]
+play-maker = "play_maker.main:main"
+
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[tool.basedpyright]
+venvPath = "."
+venv = ".venv"
+reportMissingTypeStubs = false
+
+[dependency-groups]
+dev = [
+    "basedpyright>=1.40.2",
+]
